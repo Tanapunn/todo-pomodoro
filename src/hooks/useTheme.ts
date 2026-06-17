@@ -4,14 +4,10 @@ export type Theme = "light" | "dark" | "system"
 export type ResolvedTheme = "light" | "dark"
 
 const STORAGE_KEY = "focus-theme"
+const MEDIA = "(prefers-color-scheme: dark)"
 
 function systemPrefersDark(): boolean {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-}
-
-function resolve(theme: Theme): ResolvedTheme {
-  if (theme === "system") return systemPrefersDark() ? "dark" : "light"
-  return theme
+  return window.matchMedia(MEDIA).matches
 }
 
 function apply(resolved: ResolvedTheme): void {
@@ -22,25 +18,24 @@ export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(
     () => (localStorage.getItem(STORAGE_KEY) as Theme | null) ?? "system",
   )
-  const [resolved, setResolved] = useState<ResolvedTheme>(() => resolve(theme))
+  const [systemDark, setSystemDark] = useState<boolean>(systemPrefersDark)
 
+  // resolved คำนวณตอน render — ไม่ต้องเก็บเป็น state แยก
+  const resolved: ResolvedTheme =
+    theme === "system" ? (systemDark ? "dark" : "light") : theme
+
+  // ฟังการเปลี่ยน OS theme (setState อยู่ใน callback ไม่ใช่ใน effect body)
   useEffect(() => {
-    const r = resolve(theme)
-    setResolved(r)
-    apply(r)
-
-    // ตาม system preference เมื่อเลือกโหมด system
-    const mq = window.matchMedia("(prefers-color-scheme: dark)")
-    const onChange = () => {
-      if (theme === "system") {
-        const next = systemPrefersDark() ? "dark" : "light"
-        setResolved(next)
-        apply(next)
-      }
-    }
+    const mq = window.matchMedia(MEDIA)
+    const onChange = () => setSystemDark(mq.matches)
     mq.addEventListener("change", onChange)
     return () => mq.removeEventListener("change", onChange)
-  }, [theme])
+  }, [])
+
+  // ซิงค์ .dark กับ DOM (side effect ภายนอกล้วน)
+  useEffect(() => {
+    apply(resolved)
+  }, [resolved])
 
   const setTheme = useCallback((t: Theme) => {
     localStorage.setItem(STORAGE_KEY, t)
@@ -48,8 +43,8 @@ export function useTheme() {
   }, [])
 
   const toggle = useCallback(() => {
-    setTheme(resolve(theme) === "dark" ? "light" : "dark")
-  }, [theme, setTheme])
+    setTheme(resolved === "dark" ? "light" : "dark")
+  }, [resolved, setTheme])
 
   return { theme, resolved, setTheme, toggle }
 }
