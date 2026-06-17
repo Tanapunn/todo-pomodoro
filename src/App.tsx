@@ -1,7 +1,11 @@
+import { useState } from "react"
 import { AddTodoModal } from "@/components/AddTodoModal"
+import { PomodoroTimer } from "@/components/PomodoroTimer"
 import { TodoList } from "@/components/TodoList"
 
 function App() {
+  const [pomodoroTodoId, setPomodoroTodoId] = useState<string | null>(null)
+
   return (
     <div className="bg-background text-foreground min-h-svh">
       <div className="mx-auto max-w-2xl px-4 py-12">
@@ -12,10 +16,11 @@ function App() {
           </p>
         </header>
 
-        <TodoList />
+        <TodoList onStartPomodoro={(todo) => setPomodoroTodoId(todo.id)} />
       </div>
 
       <AddTodoModal />
+      <PomodoroTimer todoId={pomodoroTodoId} onClose={() => setPomodoroTodoId(null)} />
     </div>
   )
 }
