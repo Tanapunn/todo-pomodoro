@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { AddTodoModal } from "@/components/AddTodoModal"
 import { PomodoroTimer } from "@/components/PomodoroTimer"
+import { StatsPanel } from "@/components/StatsPanel"
 import { TodoList } from "@/components/TodoList"
 
 function App() {
@@ -16,6 +17,7 @@ function App() {
           </p>
         </header>
 
+        <StatsPanel />
         <TodoList onStartPomodoro={(todo) => setPomodoroTodoId(todo.id)} />
       </div>
 
