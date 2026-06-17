@@ -1,44 +1,10 @@
+import { AddTodoModal } from "@/components/AddTodoModal"
 import { TodoItem } from "@/components/TodoItem"
-import type { Todo } from "@/types/todo"
-
-// Step 3: hardcode ตัวอย่างเพื่อดูหน้าตา card — จะถูกแทนด้วย store + TodoList ใน Step 5
-const SAMPLE_TODOS: Todo[] = [
-  {
-    id: "sample-1",
-    title: "เขียนสไลด์นำเสนอโปรเจกต์ Big Data",
-    category: "work",
-    priority: "high",
-    tags: ["urgent", "deck"],
-    completed: false,
-    pomodoroCount: 2,
-    pomodoroTarget: 4,
-    createdAt: "2026-06-15T09:00:00.000Z",
-  },
-  {
-    id: "sample-2",
-    title: "อ่านบทที่ 4 เรื่อง Spark MLlib",
-    category: "study",
-    priority: "medium",
-    tags: ["reading"],
-    completed: false,
-    pomodoroCount: 1,
-    pomodoroTarget: 3,
-    createdAt: "2026-06-16T13:30:00.000Z",
-  },
-  {
-    id: "sample-3",
-    title: "ออกกำลังกาย 30 นาที",
-    category: "personal",
-    priority: "low",
-    tags: [],
-    completed: true,
-    pomodoroCount: 0,
-    pomodoroTarget: 1,
-    createdAt: "2026-06-17T07:00:00.000Z",
-  },
-]
+import { useTodoStore } from "@/store/useTodoStore"
 
 function App() {
+  const todos = useTodoStore((s) => s.todos)
+
   return (
     <div className="bg-background text-foreground min-h-svh">
       <div className="mx-auto max-w-2xl px-4 py-12">
@@ -49,12 +15,20 @@ function App() {
           </p>
         </header>
 
-        <div className="space-y-3">
-          {SAMPLE_TODOS.map((todo) => (
-            <TodoItem key={todo.id} todo={todo} />
-          ))}
-        </div>
+        {todos.length === 0 ? (
+          <p className="text-muted-foreground py-16 text-center">
+            ยังไม่มีงาน เพิ่มงานแรกกันเถอะ
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {todos.map((todo) => (
+              <TodoItem key={todo.id} todo={todo} />
+            ))}
+          </div>
+        )}
       </div>
+
+      <AddTodoModal />
     </div>
   )
 }
