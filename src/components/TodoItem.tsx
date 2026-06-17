@@ -62,7 +62,7 @@ export function TodoItem({ todo, onStartPomodoro }: TodoItemProps) {
           {todo.tags.map((tag) => (
             <span
               key={tag}
-              className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs"
+              className="bg-muted text-muted-foreground hidden rounded-full px-2 py-0.5 text-xs sm:inline-block"
             >
               #{tag}
             </span>
