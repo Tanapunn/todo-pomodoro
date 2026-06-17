@@ -1,0 +1,56 @@
+import { useMemo } from "react"
+import { ClipboardList, SearchX } from "lucide-react"
+import type { Todo } from "@/types/todo"
+import { useTodoStore } from "@/store/useTodoStore"
+import { filterTodos } from "@/store/selectors"
+import { FilterBar } from "@/components/FilterBar"
+import { TodoItem } from "@/components/TodoItem"
+
+interface TodoListProps {
+  onStartPomodoro?: (todo: Todo) => void
+}
+
+function EmptyState({
+  icon,
+  text,
+}: {
+  icon: React.ReactNode
+  text: string
+}) {
+  return (
+    <div className="text-muted-foreground flex flex-col items-center gap-3 py-16 text-center">
+      {icon}
+      <p>{text}</p>
+    </div>
+  )
+}
+
+export function TodoList({ onStartPomodoro }: TodoListProps) {
+  const todos = useTodoStore((s) => s.todos)
+  const filter = useTodoStore((s) => s.filter)
+  const visible = useMemo(() => filterTodos(todos, filter), [todos, filter])
+
+  return (
+    <div className="space-y-4">
+      <FilterBar />
+
+      {todos.length === 0 ? (
+        <EmptyState
+          icon={<ClipboardList className="size-10 opacity-40" />}
+          text="ยังไม่มีงาน เพิ่มงานแรกกันเถอะ"
+        />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={<SearchX className="size-10 opacity-40" />}
+          text="ไม่พบงานที่ตรงกับตัวกรอง"
+        />
+      ) : (
+        <div className="space-y-3">
+          {visible.map((todo) => (
+            <TodoItem key={todo.id} todo={todo} onStartPomodoro={onStartPomodoro} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,10 +1,7 @@
 import { AddTodoModal } from "@/components/AddTodoModal"
-import { TodoItem } from "@/components/TodoItem"
-import { useTodoStore } from "@/store/useTodoStore"
+import { TodoList } from "@/components/TodoList"
 
 function App() {
-  const todos = useTodoStore((s) => s.todos)
-
   return (
     <div className="bg-background text-foreground min-h-svh">
       <div className="mx-auto max-w-2xl px-4 py-12">
@@ -15,17 +12,7 @@ function App() {
           </p>
         </header>
 
-        {todos.length === 0 ? (
-          <p className="text-muted-foreground py-16 text-center">
-            ยังไม่มีงาน เพิ่มงานแรกกันเถอะ
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {todos.map((todo) => (
-              <TodoItem key={todo.id} todo={todo} />
-            ))}
-          </div>
-        )}
+        <TodoList />
       </div>
 
       <AddTodoModal />
