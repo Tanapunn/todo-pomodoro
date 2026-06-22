@@ -2,7 +2,9 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import {
   DEFAULT_POMODORO_TARGET,
+  DEFAULT_SETTINGS,
   type NewTodoInput,
+  type Settings,
   type Todo,
   type TodoFilter,
 } from "@/types/todo"
@@ -20,6 +22,7 @@ const initialFilter: TodoFilter = {
 interface TodoState {
   todos: Todo[]
   filter: TodoFilter
+  settings: Settings
 
   /** เพิ่มงานใหม่ — store generate id, createdAt, defaults เอง */
   addTodo: (input: NewTodoInput) => void
@@ -33,6 +36,8 @@ interface TodoState {
   incrementPomodoro: (id: string) => void
   /** อัพเดท filter */
   setFilter: (updates: Partial<TodoFilter>) => void
+  /** อัพเดท settings (partial) */
+  updateSettings: (updates: Partial<Settings>) => void
 }
 
 export const useTodoStore = create<TodoState>()(
@@ -40,6 +45,7 @@ export const useTodoStore = create<TodoState>()(
     (set) => ({
       todos: [],
       filter: initialFilter,
+      settings: DEFAULT_SETTINGS,
 
       addTodo: (input) =>
         set((state) => ({
@@ -83,10 +89,26 @@ export const useTodoStore = create<TodoState>()(
 
       setFilter: (updates) =>
         set((state) => ({ filter: { ...state.filter, ...updates } })),
+
+      updateSettings: (updates) =>
+        set((state) => ({ settings: { ...state.settings, ...updates } })),
     }),
     {
       name: STORAGE_KEY,
-      partialize: (state) => ({ todos: state.todos, filter: state.filter }),
+      partialize: (state) => ({
+        todos: state.todos,
+        filter: state.filter,
+        settings: state.settings,
+      }),
+      // giữ default settings ครบ key แม้ persisted state เก่าจะไม่มี (เช่นอัปเกรดเวอร์ชัน)
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<TodoState>
+        return {
+          ...current,
+          ...p,
+          settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
+        }
+      },
     },
   ),
 )

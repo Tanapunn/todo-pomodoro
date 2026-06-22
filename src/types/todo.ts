@@ -17,6 +17,35 @@ export interface Todo {
   createdAt: string // ISO date string
 }
 
+/** โหมดของ Pomodoro timer (อ้างอิง Pomofocus) */
+export type TimerMode = "pomodoro" | "shortBreak" | "longBreak"
+
+/** เสียง alarm เมื่อหมดเวลา (synthesize ด้วย Web Audio — ไม่ต้องมีไฟล์) */
+export type AlarmSound = "beep" | "digital" | "bell" | "chime"
+
+/** เสียงพื้นหลังระหว่างโฟกัส (null = ปิด) */
+export type BackgroundSound = "rain" | "white" | "brown"
+
+export interface Settings {
+  focusDuration: number // นาที, default 25
+  shortBreakDuration: number // นาที, default 5
+  longBreakDuration: number // นาที, default 15
+  longBreakInterval: number // long break ทุกๆ กี่รอบ, default 4
+  autoStartBreak: boolean // default false
+  alarmSound: AlarmSound // เสียง alarm
+  backgroundSound: BackgroundSound | null // null = ปิด
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  focusDuration: 25,
+  shortBreakDuration: 5,
+  longBreakDuration: 15,
+  longBreakInterval: 4,
+  autoStartBreak: false,
+  alarmSound: "beep",
+  backgroundSound: null,
+}
+
 export type SortBy = "newest" | "oldest" | "priority"
 
 export interface TodoFilter {
