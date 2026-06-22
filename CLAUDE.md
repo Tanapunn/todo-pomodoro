@@ -2,7 +2,7 @@
 
 ## Overview
 ระบบ Advanced Todo List พร้อม Pomodoro Timer — โจทย์ vibecode assignment จากพี่เลี้ยง
-เป้าหมาย: สร้างแอปจัดการงานที่แยก Category, จัดลำดับ Priority, ติด Tag และมี Pomodoro countdown 25/5 นาที ผูกกับแต่ละงาน
+เป้าหมาย: สร้างแอปจัดการงานที่แยก Category, จัดลำดับ Priority, ติด Tag และมี Pomodoro countdown ผูกกับแต่ละงาน พร้อม 3 โหมด (Pomodoro / Short Break / Long Break) ปรับค่าได้เอง
 
 ## Prototype Reference
 - **Lovable prototype**: https://pomo-list-buddy.lovable.app
@@ -10,16 +10,28 @@
 - **Tagline**: "Plan your day, run a Pomodoro, get it done."
 - **Style direction**: minimal, centered layout, clean white background, stats row ใต้ header
 - ใช้ prototype นี้เป็น visual reference แต่เพิ่ม features ให้ครบ spec ด้านล่าง:
-  - เพิ่ม filter bar (search, category dropdown, priority dropdown, sort)
-  - เพิ่ม tag chips บน task cards
-  - เพิ่ม dark mode toggle
-  - เพิ่ม progress % metric card (ตัวที่ 4)
+  - filter bar (search, category dropdown, priority dropdown, sort)
+  - tag chips บน task cards
+  - dark mode toggle
+  - progress % metric card (ตัวที่ 4)
+- **สำคัญ**: เก็บ layout/design ตาม Lovable prototype เดิมไว้ ไม่ทำ UX/UI overhaul (timer ยังเป็น modal กดจาก card เหมือนเดิม ไม่ทำ timer กลางจอ, ไม่เปลี่ยนสีพื้นหลังตาม mode)
+
+## Additional Features (เพิ่มจาก reference Pomofocus + ที่ต้องการ)
+อ้างอิง https://pomofocus.io/ — หยิบมาเฉพาะ 6 ข้อนี้:
+
+1. **3 Mode tabs** — tab สลับ Pomodoro / Short Break / Long Break ใน PomodoroTimer modal, กดสลับเองได้ + auto สลับเมื่อหมดเวลา (long break ทุก N รอบตาม setting)
+2. **Settings** — modal ปรับค่าเอง: focus duration, short/long break, long break interval, auto-start break, เลือก alarm sound + background sound — เก็บค่าใน localStorage
+3. **Alarm + Background sound** — เสียง alarm หลายแบบเลือกได้เมื่อหมดเวลา + background sound ระหว่างโฟกัส (ฝนตก / white noise / brown noise) เปิด/ปิดได้
+4. **Help icon** — ปุ่ม (?) มุมบนขวา เปิด modal อธิบาย Pomodoro คืออะไร + วิธีใช้แอป (อ่านจบใน 30 วินาที)
+5. **Edit task** — ปุ่ม edit (icon ดินสอ) บน TodoItem card → เปิด modal เดียวกับ AddTodoModal แต่ pre-fill ข้อมูลเดิม → แก้ title/category/priority/tags/pomodoroTarget → save ผ่าน updateTodo()
+6. **Tab title timer** — เมื่อ timer ทำงาน แสดงเวลาที่เหลือใน browser tab title (เช่น "24:35 — Focus") ผ่าน document.title อัปเดตทุกวินาที — reset กลับเป็นชื่อแอปเมื่อ timer หยุด/เสร็จ/ปิด modal
 
 ## Tech Stack
 - **Framework**: React 18 + TypeScript + Vite
-- **Styling**: Tailwind CSS v4 + shadcn/ui components
+- **Styling**: Tailwind CSS v4 + shadcn/ui (radix-ui) components
 - **State**: Zustand with persist middleware (localStorage)
 - **Utilities**: date-fns, crypto.randomUUID()
+- **Sound**: Web Audio API — alarm + background sound แบบ synthesize (ไม่มีไฟล์เสียง binary ใน repo, ทำงานออฟไลน์)
 - **Deploy**: Vercel (auto-deploy from GitHub main branch)
 - **CI**: GitHub Actions (lint + type-check + build)
 - **No backend** — ทุกอย่างเก็บใน localStorage
@@ -38,6 +50,20 @@ interface Todo {
   pomodoroTarget: number        // target sessions (default: 4)
   createdAt: string             // ISO date string
 }
+
+type TimerMode = 'pomodoro' | 'shortBreak' | 'longBreak'
+type AlarmSound = 'beep' | 'digital' | 'bell' | 'chime'
+type BackgroundSound = 'rain' | 'white' | 'brown'
+
+interface Settings {
+  focusDuration: number         // minutes, default 25
+  shortBreakDuration: number    // minutes, default 5
+  longBreakDuration: number     // minutes, default 15
+  longBreakInterval: number     // ทุกกี่รอบ, default 4
+  autoStartBreak: boolean       // default false
+  alarmSound: AlarmSound         // เสียง alarm
+  backgroundSound: BackgroundSound | null // null = ปิด
+}
 ```
 
 ## Features (ทั้งหมดที่ต้องมี)
@@ -54,13 +80,17 @@ interface Todo {
 
 ### Pomodoro Timer (ผูกกับแต่ละ task)
 - กดปุ่ม start pomodoro จาก TodoItem card → เปิด modal countdown
-- Countdown 25:00 → 0:00 แสดงเป็น circular progress (SVG circle + stroke-dashoffset)
+- Countdown แสดงเป็น circular progress (SVG circle + stroke-dashoffset)
+- **3 mode tabs**: Pomodoro / Short Break / Long Break — สลับเอง + auto
+- Long break ทุกๆ N pomodoro รอบ (ตาม longBreakInterval)
 - ปุ่ม Start / Pause / Reset
-- เมื่อหมดเวลา: เล่นเสียง beep (Web Audio API) + browser notification
-- พักอัตโนมัติ 5 นาที (ถามก่อน)
-- เพิ่ม pomodoroCount +1 ใน store เมื่อครบ
+- เมื่อหมดเวลา: เล่นเสียง alarm (เลือกได้จาก settings) + browser notification + auto สลับโหมด (เริ่มพักอัตโนมัติถ้าเปิด autoStartBreak)
+- **Background sound** ระหว่างโฟกัส (ฝน / white / brown noise) เลือกใน Settings, มีปุ่ม mute ชั่วคราวใน modal
+- เพิ่ม pomodoroCount +1 ใน store เมื่อครบ Pomodoro mode
 - แสดง session count "2/4" บน card
-- DEV_MODE: ตั้ง 5 วินาทีแทน 25 นาที ตอน test (ใช้ env variable)
+- **Tab title timer**: อัปเดต document.title ทุกวินาที (เช่น "24:35 — Focus") — reset เมื่อหยุด/เสร็จ
+- เวลา focus/break ปรับได้จาก Settings (default: 25/5/15)
+- DEV_MODE: ตั้งเวลา 5 วินาทีทุกโหมดตอน test (env `VITE_DEV_MODE=true`)
 
 ### Filter & Sort
 - Search box (ค้นหาชื่องาน)
@@ -76,13 +106,33 @@ interface Todo {
 - ความคืบหน้า (% งานเสร็จ, progress bar)
 - Grid: 4 columns desktop, 2 columns mobile
 
+### Edit Task
+- ปุ่ม edit (icon ดินสอ) บน TodoItem card
+- เปิด modal เดียวกับ AddTodoModal แต่ pre-fill ข้อมูลเดิม (reuse component, prop `editing: Todo | null`)
+- แก้ได้: title, category, priority, tags, pomodoroTarget
+- กด save → updateTodo(id, updates)
+
+### Help
+- ปุ่ม (?) icon มุมบนขวา (ข้างปุ่ม settings + dark mode)
+- เปิด modal อธิบาย: Pomodoro คืออะไร (โฟกัส 25 พัก 5 วนซ้ำ, ครบ 4 รอบพักยาว 15), วิธีใช้แอป — อ่านจบใน 30 วินาที
+
+### Settings
+- modal ปรับค่า เก็บใน localStorage ผ่าน updateSettings():
+  - focus duration (default 25)
+  - short break (default 5)
+  - long break (default 15)
+  - long break interval (default ทุก 4 รอบ)
+  - auto-start break (on/off)
+  - เลือก alarm sound (+ ปุ่มทดลองเสียง)
+  - เลือก/ปิด background sound
+
 ### UI/UX Requirements
 - Responsive: phone (< 640px) / tablet (640-1024px) / laptop (1024px+)
 - Dark mode toggle (system preference + manual toggle)
 - Tailwind breakpoints: sm: md: lg:
 - Phone: stack column เดียว, filter bar collapsible, ซ่อน tags
 - FAB button (ปุ่ม + มุมขวาล่าง) เปิด AddTodoModal
-- Animation: fade in/out เมื่อเพิ่ม/ลบ card, hover lift effect
+- Animation: hover lift effect บน card
 - Empty state: "ยังไม่มีงาน เพิ่มงานแรกกันเถอะ"
 
 ## File Structure
@@ -92,97 +142,54 @@ todo-pomodoro/
 ├── src/
 │   ├── components/
 │   │   ├── TodoList.tsx          ← list + filter bar
-│   │   ├── TodoItem.tsx          ← card + pomodoro button
-│   │   ├── PomodoroTimer.tsx     ← countdown modal
-│   │   ├── AddTodoModal.tsx      ← form: title/cat/pri/tags
-│   │   └── StatsPanel.tsx        ← daily summary metrics
+│   │   ├── FilterBar.tsx         ← search + dropdowns + sort + hide completed
+│   │   ├── TodoItem.tsx          ← card + pomodoro/edit/delete buttons
+│   │   ├── PomodoroTimer.tsx     ← countdown modal + 3 mode tabs + tab title + bg mute
+│   │   ├── AddTodoModal.tsx      ← form: title/cat/pri/tags (controlled, add | edit)
+│   │   ├── StatsPanel.tsx        ← daily summary metrics
+│   │   ├── HelpModal.tsx         ← อธิบาย Pomodoro + วิธีใช้
+│   │   ├── SettingsModal.tsx     ← ปรับเวลา/เสียง
+│   │   ├── ThemeToggle.tsx       ← dark mode toggle
+│   │   └── ui/                   ← shadcn primitives (button, dialog, select, switch, …)
 │   ├── store/
-│   │   └── useTodoStore.ts       ← Zustand + localStorage persist
+│   │   ├── useTodoStore.ts       ← Zustand + localStorage persist (todos + filter + settings)
+│   │   └── selectors.ts          ← filter/sort helpers
+│   ├── hooks/
+│   │   ├── usePomodoro.ts        ← timer logic (3 modes, settings-driven, alarm/bg sound)
+│   │   ├── useDocumentTitle.ts   ← อัพเดท tab title ตามเวลา timer
+│   │   └── useTheme.ts           ← dark mode + system preference
+│   ├── lib/
+│   │   ├── pomodoro.ts           ← DEV_MODE, modeSeconds(), formatTime(), notify()
+│   │   ├── sounds.ts             ← Web Audio: playAlarm() + start/stopBackground()
+│   │   └── utils.ts              ← cn()
 │   ├── types/
-│   │   └── todo.ts               ← Todo interface, types
+│   │   └── todo.ts               ← Todo, Settings, TimerMode, defaults, colors
 │   ├── App.tsx
 │   └── main.tsx
-├── .github/
-│   └── workflows/
-│       └── ci.yml                ← lint + type-check + build
+├── .github/workflows/ci.yml      ← lint + type-check + build
 ├── CLAUDE.md                     ← this file
 ├── README.md
-├── .gitignore
 └── package.json
 ```
+
+> หมายเหตุ: เสียงทั้งหมด synthesize ด้วย Web Audio API (`lib/sounds.ts`) — ไม่มีโฟลเดอร์ `public/sounds/` หรือไฟล์เสียง binary ใน repo
 
 ## Zustand Store Actions
 
 ```
-addTodo(todo)              — เพิ่มงานใหม่
+addTodo(input)             — เพิ่มงานใหม่ (store generate id/createdAt/defaults)
 removeTodo(id)             — ลบงาน
 toggleComplete(id)         — toggle เสร็จ/ไม่เสร็จ
-updateTodo(id, updates)    — แก้ไขงาน (partial update)
+updateTodo(id, updates)    — แก้ไขงาน (partial update) ← ใช้กับ Edit Task
 incrementPomodoro(id)      — +1 pomodoroCount ของงานนั้น
+setFilter(updates)         — อัพเดท filter
+updateSettings(updates)    — อัพเดท settings (partial)
 
 State:
 - todos: Todo[]
-- filter: { category, priority, searchText, hideCompleted }
-- setFilter(updates)       — อัพเดท filter
+- filter: { category, priority, searchText, hideCompleted, sortBy }
+- settings: Settings
 ```
-
-## Build Steps (ทำตามลำดับ)
-
-### Step 1: Scaffold
-- `npm create vite@latest todo-pomodoro -- --template react-ts`
-- Install: tailwindcss, shadcn/ui, zustand, date-fns
-- Setup .gitignore, init git, push GitHub
-- Checkpoint: `npm run dev` → เห็นหน้า React ว่างๆ
-
-### Step 2: Types + Store
-- สร้าง src/types/todo.ts (Todo interface)
-- สร้าง src/store/useTodoStore.ts (Zustand + persist)
-- Checkpoint: ไม่มี error, DevTools → localStorage มี key
-
-### Step 3: TodoItem Card
-- Component แสดง: checkbox, title, priority badge, category, tags, pomodoro button, delete
-- ใช้ shadcn Badge, Button, Checkbox
-- Checkpoint: hardcode todo 1 ตัว → เห็น card สวยๆ
-
-### Step 4: AddTodoModal
-- shadcn Dialog + form fields
-- Tag input: พิมพ์ + Enter เพิ่ม, chip ลบได้
-- FAB button มุมขวาล่าง
-- Checkpoint: กด + → modal → กรอก → submit → เห็น card ใหม่
-
-### Step 5: TodoList + Filter bar
-- Search, category dropdown, priority dropdown, sort, hide completed toggle
-- Responsive: row บน desktop, collapsible บน mobile
-- Empty state
-- Checkpoint: เพิ่มหลายงาน → filter ทำงานถูกต้อง
-
-### Step 6: PomodoroTimer
-- Modal with circular countdown SVG
-- Start/Pause/Reset controls
-- Web Audio beep + notification on complete
-- Break mode (5 min)
-- DEV_MODE for testing (5 seconds)
-- Checkpoint: start → countdown → beep → count +1
-
-### Step 7: StatsPanel
-- 4 metric cards (total, completed, pomodoros, progress %)
-- Grid responsive
-- Checkpoint: เพิ่ม/complete งาน → ตัวเลขอัพเดต real-time
-
-### Step 8: Responsive + Dark mode
-- Tailwind breakpoints sm: md: lg:
-- Dark mode toggle + system preference
-- Checkpoint: ย่อขยาย browser + toggle dark mode
-
-### Step 9: CI + Deploy
-- .github/workflows/ci.yml (Node 20, npm ci, lint, build)
-- Connect Vercel → GitHub repo
-- Checkpoint: push → Actions green → Vercel live
-
-### Step 10: README + Ship
-- README.md with features, tech stack, screenshot, demo link
-- Push final commit
-- ส่ง URL ให้พี่เลี้ยง
 
 ## Git Workflow
 - Branch: main (production, Vercel auto-deploy)
@@ -192,5 +199,7 @@ State:
 ## Development Notes
 - ใช้ vibe coding ทั้งหมด (Claude Code / Cursor)
 - ไม่มี backend — localStorage only
-- shadcn/ui components: Dialog, Badge, Button, Checkbox, Input, Select
+- shadcn/ui components: Dialog, Badge, Button, Checkbox, Input, Label, Select, Switch
 - Priority colors: high=#E24B4A medium=#EF9F27 low=#639922
+- Timer mode colors: pomodoro=#E24B4A shortBreak=#639922 longBreak=#3B82C4
+```
