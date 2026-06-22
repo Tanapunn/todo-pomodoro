@@ -8,6 +8,7 @@ import { TodoItem } from "@/components/TodoItem"
 
 interface TodoListProps {
   onStartPomodoro?: (todo: Todo) => void
+  onEdit?: (todo: Todo) => void
 }
 
 function EmptyState({
@@ -25,7 +26,7 @@ function EmptyState({
   )
 }
 
-export function TodoList({ onStartPomodoro }: TodoListProps) {
+export function TodoList({ onStartPomodoro, onEdit }: TodoListProps) {
   const todos = useTodoStore((s) => s.todos)
   const filter = useTodoStore((s) => s.filter)
   const visible = useMemo(() => filterTodos(todos, filter), [todos, filter])
@@ -47,7 +48,12 @@ export function TodoList({ onStartPomodoro }: TodoListProps) {
       ) : (
         <div className="space-y-3">
           {visible.map((todo) => (
-            <TodoItem key={todo.id} todo={todo} onStartPomodoro={onStartPomodoro} />
+            <TodoItem
+              key={todo.id}
+              todo={todo}
+              onStartPomodoro={onStartPomodoro}
+              onEdit={onEdit}
+            />
           ))}
         </div>
       )}

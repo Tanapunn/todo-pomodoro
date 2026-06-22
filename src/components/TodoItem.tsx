@@ -1,4 +1,4 @@
-import { Play, Trash2 } from "lucide-react"
+import { Pencil, Play, Trash2 } from "lucide-react"
 import { format } from "date-fns"
 import { PRIORITY_COLORS, type Todo } from "@/types/todo"
 import { useTodoStore } from "@/store/useTodoStore"
@@ -15,11 +15,13 @@ const PRIORITY_LABEL: Record<Todo["priority"], string> = {
 
 interface TodoItemProps {
   todo: Todo
-  /** เปิด Pomodoro modal สำหรับงานนี้ (เชื่อมจริงใน Step 6) */
+  /** เปิด Pomodoro modal สำหรับงานนี้ */
   onStartPomodoro?: (todo: Todo) => void
+  /** เปิด modal แก้ไขงานนี้ */
+  onEdit?: (todo: Todo) => void
 }
 
-export function TodoItem({ todo, onStartPomodoro }: TodoItemProps) {
+export function TodoItem({ todo, onStartPomodoro, onEdit }: TodoItemProps) {
   const toggleComplete = useTodoStore((s) => s.toggleComplete)
   const removeTodo = useTodoStore((s) => s.removeTodo)
   const priorityColor = PRIORITY_COLORS[todo.priority]
@@ -85,6 +87,15 @@ export function TodoItem({ todo, onStartPomodoro }: TodoItemProps) {
           aria-label="เริ่ม Pomodoro"
         >
           <Play className="size-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground hover:text-foreground size-8"
+          onClick={() => onEdit?.(todo)}
+          aria-label="แก้ไขงาน"
+        >
+          <Pencil className="size-4" />
         </Button>
         <Button
           variant="ghost"
