@@ -1,4 +1,4 @@
-import { Play } from "lucide-react"
+import { Loader2, Play } from "lucide-react"
 import type { AlarmSound, BackgroundSound } from "@/types/todo"
 import { useTodoStore } from "@/store/useTodoStore"
 import { ALARM_OPTIONS, BACKGROUND_OPTIONS, playAlarm } from "@/lib/sounds"
@@ -32,6 +32,7 @@ const OFF = "off"
 export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
   const settings = useTodoStore((s) => s.settings)
   const updateSettings = useTodoStore((s) => s.updateSettings)
+  const settingsLoading = useTodoStore((s) => s.settingsLoading)
 
   function numField(key: "focusDuration" | "shortBreakDuration" | "longBreakDuration" | "longBreakInterval", value: string) {
     const n = Number.parseInt(value, 10)
@@ -44,11 +45,17 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
         <DialogHeader>
           <DialogTitle>ตั้งค่า ⚙️</DialogTitle>
           <DialogDescription>
-            ปรับเวลาและเสียง — บันทึกอัตโนมัติลงเครื่อง
+            ปรับเวลาและเสียง — บันทึกอัตโนมัติ (sync ทุกอุปกรณ์)
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-5 py-2">
+        {settingsLoading && (
+          <div className="text-muted-foreground flex justify-center py-8">
+            <Loader2 className="size-6 animate-spin" />
+          </div>
+        )}
+
+        <div className="grid gap-5 py-2" hidden={settingsLoading}>
           {/* Durations */}
           <div className="grid grid-cols-3 gap-3">
             <DurationField

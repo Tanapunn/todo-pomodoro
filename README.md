@@ -2,7 +2,7 @@
 
 > Plan your day, run a Pomodoro, get it done.
 
-แอปจัดการงาน (Todo) ที่ผูก **Pomodoro Timer** เข้ากับแต่ละงาน — แยก Category, จัดลำดับ Priority, ติด Tag, และมี countdown 25/5 นาทีพร้อมสถิติความคืบหน้า ทำงานทั้งหมดฝั่ง client (localStorage) ไม่มี backend
+แอปจัดการงาน (Todo) ที่ผูก **Pomodoro Timer** เข้ากับแต่ละงาน — แยก Category, จัดลำดับ Priority, ติด Tag, และมี countdown 25/5 นาทีพร้อมสถิติความคืบหน้า รองรับ **หลายผู้ใช้** ผ่าน Supabase (สมัคร/login ด้วย email + password, ข้อมูลแยกตาม user ด้วย Row Level Security, settings sync ทุกอุปกรณ์)
 
 🔗 **Live demo:** _(เติม URL หลัง deploy Vercel)_
 
@@ -28,7 +28,8 @@
 |------|-----------|
 | Framework | React 18 + TypeScript + Vite |
 | Styling | Tailwind CSS v4 + shadcn/ui (Radix) |
-| State | Zustand (persist → localStorage) |
+| State | Zustand (cache; `filter` → localStorage) |
+| Backend | Supabase (Postgres + Auth + Row Level Security) |
 | Utilities | date-fns, lucide-react |
 | Timer | Web Audio API + Notification API |
 | CI | GitHub Actions (lint + type-check + build) |
@@ -41,6 +42,10 @@
 ```bash
 # ติดตั้ง dependencies
 npm install
+
+# ตั้งค่า environment (ก็อปจากตัวอย่างแล้วใส่ค่าจริงของ Supabase)
+cp .env.example .env.local
+# แก้ .env.local → ใส่ VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY
 
 # รัน dev server (http://localhost:5173)
 npm run dev
@@ -62,14 +67,15 @@ npm run preview
 | `npm run type-check` | ตรวจ type อย่างเดียว |
 | `npm run preview` | เสิร์ฟ build ที่ออกมา |
 
-### DEV_MODE (ทดสอบ Pomodoro เร็ว)
+### Environment Variables
 
-ตั้งค่า env เพื่อให้ timer นับ **5 วินาที** แทน 25 นาที (ดู `.env.example`):
+| ตัวแปร | จำเป็น | ค่า |
+|--------|:------:|-----|
+| `VITE_SUPABASE_URL` | ✅ | Project URL จาก Supabase → Settings → API |
+| `VITE_SUPABASE_ANON_KEY` | ✅ | anon **public** key (ห้ามใช้ service_role/secret) |
+| `VITE_DEV_MODE` | — | `true` = timer นับ 5 วินาทีแทน 25 นาที (ทดสอบ) |
 
-```bash
-# .env
-VITE_DEV_MODE=true
-```
+> ใส่ค่าจริงใน `.env.local` เท่านั้น (gitignored) — ห้าม commit. `.env.example` เป็นแค่ตัวอย่าง
 
 ---
 
@@ -123,7 +129,13 @@ interface Todo {
 
 ## ☁️ Deploy
 
-push ขึ้น GitHub แล้ว import repo เข้า [Vercel](https://vercel.com) — auto-detect Vite (build `vite build`, output `dist`) ทุก push ไป `main` จะ deploy อัตโนมัติ และ GitHub Actions จะรัน lint + type-check + build ให้
+import repo เข้า [Vercel](https://vercel.com) — auto-detect Vite (build `vite build`, output `dist`) ทุก push ไป `main` จะ deploy อัตโนมัติ และ GitHub Actions จะรัน lint + type-check + build ให้
+
+**ก่อน deploy ต้องตั้งค่า:**
+
+1. **Vercel → Settings → Environment Variables** เพิ่ม `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`
+2. **Supabase → Authentication → URL Configuration** เพิ่ม domain ของ Vercel ใน Site URL / Redirect URLs
+3. Database schema อยู่ใน `supabase/migrations/` — push ด้วย Supabase CLI: `supabase db push`
 
 ---
 
