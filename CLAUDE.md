@@ -29,12 +29,31 @@
 ## Tech Stack
 - **Framework**: React 18 + TypeScript + Vite
 - **Styling**: Tailwind CSS v4 + shadcn/ui (radix-ui) components
-- **State**: Zustand with persist middleware (localStorage)
-- **Utilities**: date-fns, crypto.randomUUID()
+- **State**: Zustand — เป็น cache ของข้อมูลจาก Supabase (เฉพาะ `filter` ยัง persist ลง localStorage)
+- **Backend**: Supabase (Postgres + Auth + Row Level Security)
+- **Utilities**: date-fns
 - **Sound**: Web Audio API — alarm + background sound แบบ synthesize (ไม่มีไฟล์เสียง binary ใน repo, ทำงานออฟไลน์)
 - **Deploy**: Vercel (auto-deploy from GitHub main branch)
 - **CI**: GitHub Actions (lint + type-check + build)
-- **No backend** — ทุกอย่างเก็บใน localStorage
+
+## Supabase Architecture (multi-user)
+> รายละเอียดแผน migration เต็มอยู่ใน `CLAUDE_UPDATE.md`
+
+```
+Component → Zustand store (cache, async actions) → Supabase (Postgres + Auth)
+                                                       ↑ RLS กรองด้วย auth.uid()
+```
+
+- **Auth**: email + password (`src/contexts/AuthContext.tsx` + `src/components/AuthPage.tsx`)
+  - `App.tsx` gate: ยังไม่ login → `AuthPage`, login แล้ว → แอป todo
+- **Client**: `src/lib/supabase.ts` สร้างจาก env `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`
+- **Database**: 2 ตาราง `todos` + `user_settings` (schema + RLS ใน `supabase/migrations/`)
+  - ทุกตารางเปิด RLS — user เข้าถึงได้เฉพาะ row ที่ `user_id = auth.uid()`
+  - `user_id` ใส่จาก DB default `auth.uid()` — **client ไม่เคยส่ง user_id เอง**
+- **Store** (`useTodoStore.ts`): action เป็น async (fetch/add/remove/toggle/update/incrementPomodoro
+  + fetchSettings/updateSettings) มี `loading`/`settingsLoading`/`error`, optimistic update + rollback,
+  map snake_case (DB) ↔ camelCase (TS) ผ่าน `rowToTodo` / `rowToSettings`
+- **Settings**: เก็บใน DB (ตาราง `user_settings`) → sync ทุกอุปกรณ์ ไม่ใช่ localStorage แล้ว
 
 ## Data Model
 

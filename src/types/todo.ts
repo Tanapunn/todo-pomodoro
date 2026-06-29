@@ -6,7 +6,8 @@ export type DefaultCategory = "work" | "study" | "personal"
 export type Category = DefaultCategory | (string & {})
 
 export interface Todo {
-  id: string // crypto.randomUUID()
+  id: string // uuid (gen_random_uuid ฝั่ง DB)
+  userId: string // เจ้าของงาน (DB: user_id, ใส่จาก auth.uid())
   title: string
   category: Category
   priority: Priority

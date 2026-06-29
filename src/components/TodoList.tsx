@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { ClipboardList, SearchX } from "lucide-react"
+import { ClipboardList, Loader2, SearchX } from "lucide-react"
 import type { Todo } from "@/types/todo"
 import { useTodoStore } from "@/store/useTodoStore"
 import { filterTodos } from "@/store/selectors"
@@ -29,13 +29,18 @@ function EmptyState({
 export function TodoList({ onStartPomodoro, onEdit }: TodoListProps) {
   const todos = useTodoStore((s) => s.todos)
   const filter = useTodoStore((s) => s.filter)
+  const loading = useTodoStore((s) => s.loading)
   const visible = useMemo(() => filterTodos(todos, filter), [todos, filter])
 
   return (
     <div className="space-y-4">
       <FilterBar />
 
-      {todos.length === 0 ? (
+      {loading && todos.length === 0 ? (
+        <div className="text-muted-foreground flex justify-center py-16">
+          <Loader2 className="size-6 animate-spin" />
+        </div>
+      ) : todos.length === 0 ? (
         <EmptyState
           icon={<ClipboardList className="size-10 opacity-40" />}
           text="ยังไม่มีงาน เพิ่มงานแรกกันเถอะ"
